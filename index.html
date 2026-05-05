@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEET AI Study System</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --green: #22c55e;
+            --green-dark: #16a34a;
+            --red: #ef4444;
+            --yellow: #fbbf24;
+            --blue: #3b82f6;
+            --purple: #8b5cf6;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --radius: 12px;
+            --transition: 0.2s ease;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 16px; }
+
+        .header { text-align: center; padding: 20px 0; }
+        .header h1 { font-size: clamp(1.5rem, 4vw, 2rem); color: var(--green); margin-bottom: 4px; }
+        .header .subtitle { color: var(--text-muted); font-size: 0.9rem; }
+
+        .streak-banner {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #1a1a1a;
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            margin-bottom: 16px;
+            text-align: center;
+            font-size: 0.95rem;
+            line-height: 1.8;
+        }
+        .streak-banner .badge {
+            background: rgba(0,0,0,0.15);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .tabs {
+            display: flex; gap: 6px; margin-bottom: 20px;
+            background: var(--surface); padding: 5px; border-radius: var(--radius);
+        }
+        .tab {
+            flex: 1; padding: 10px 12px; border-radius: 8px; cursor: pointer;
+            text-align: center; font-weight: 500; font-size: 0.9rem;
+            transition: all var(--transition); color: var(--text-muted); user-select: none;
+        }
+        .tab:hover { background: var(--surface-light); color: var(--text); }
+        .tab.active {
+            background: var(--green); color: #fff; font-weight: 600;
+            box-shadow: 0 2px 8px rgba(34,197,94,0.3);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        @media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+
+        input, select {
+            width: 100%; padding: 11px 14px; margin: 5px 0;
+            border: 1px solid var(--surface-light); border-radius: 8px;
+            background: var(--surface); color: var(--text); font-size: 14px;
+            transition: border-color var(--transition);
+        }
+        input:focus, select:focus {
+            outline: none; border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(34,197,94,0.1);
+        }
+        input::placeholder { color: var(--text-muted); }
+
+        .btn {
+            width: 100%; padding: 11px; margin: 6px 0; border: none;
+            border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: all var(--transition); display: flex; align-items: center;
+            justify-content: center; gap: 6px;
+        }
+        .btn-primary { background: var(--green); color: #fff; }
+        .btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(34,197,94,0.3); }
+        .btn-secondary { background: var(--blue); color: #fff; }
+        .btn-secondary:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn-accent { background: var(--purple); color: #fff; }
+        .btn-accent:hover { background: #7c3aed; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent; border: 2px solid var(--green); color: var(--green);
+            width: auto; padding: 8px 16px; font-size: 0.85rem;
+        }
+        .btn-outline:hover { background: rgba(34,197,94,0.1); }
+
+        .card {
+            background: var(--surface); padding: 14px 16px; margin: 8px 0;
+            border-radius: var(--radius); border-left: 4px solid var(--green);
+            transition: transform var(--transition);
+        }
+        .card:hover { transform: translateX(2px); }
+        .card.weak { border-left-color: var(--red); background: #2d1b1b; }
+        .card.warning { border-left-color: var(--yellow); }
+        .card.prerequisite { background: #1e293b80; border-left-color: var(--yellow); font-size: 0.9rem; opacity: 0.9; }
+
+        .calendar { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; margin: 12px 0; }
+        .day-header {
+            background: var(--green); padding: 10px 4px; text-align: center;
+            font-weight: 700; font-size: 0.8rem; border-radius: 6px; color: #fff;
+        }
+        .day {
+            background: var(--surface); padding: 6px 4px; min-height: 55px;
+            font-size: 0.8rem; border-radius: 6px; transition: all var(--transition);
+            cursor: pointer;
+        }
+        .day:hover { background: #263348; }
+        .day.today { background: rgba(34,197,94,0.15); border: 2px solid var(--green); }
+        .day .date-num { font-weight: 700; font-size: 0.85rem; }
+        .event-tag {
+            display: block; font-size: 0.7rem; padding: 2px 4px; border-radius: 3px;
+            margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff;
+        }
+
+        .section-title { font-size: 1.1rem; font-weight: 700; color: var(--green); margin: 16px 0 8px; }
+        .empty-state { text-align: center; padding: 30px; color: var(--text-muted); }
+        .empty-state .icon { font-size: 3rem; display: block; margin-bottom: 10px; }
+
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--surface); color: var(--text); padding: 12px 20px;
+            border-radius: 25px; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            z-index: 1000; animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+            border-left: 4px solid var(--green);
+        }
+        .toast.error { border-left-color: var(--red); }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut { to { opacity: 0; transform: translateX(-50%) translateY(10px); } }
+
+        @media (max-width: 600px) {
+            .container { padding: 10px; }
+            .tabs { gap: 3px; }
+            .tab { padding: 8px 6px; font-size: 0.75rem; }
+            .calendar { gap: 1px; }
+            .day { min-height: 40px; padding: 4px 2px; font-size: 0.7rem; }
+            .day-header { font-size: 0.65rem; padding: 6px 2px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 NEET AI Study System</h1>
+            <p class="subtitle">Smart tracking • AI-powered spaced repetition • Calendar Sync</p>
+        </div>
+
+        <div id="streakBanner" class="streak-banner">🔥 Loading...</div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="track">📊 Track</div>
+            <div class="tab" data-tab="plan">📅 Plan</div>
+            <div class="tab" data-tab="analysis">📈 Analysis</div>
+        </div>
+
+        <!-- Track Tab -->
+        <div id="tab-track" class="tab-content active">
+            <input id="searchChapter" placeholder="🔍 Search chapter..." oninput="filterChapters()">
+            <select id="chapter" onchange="autoFill()">
+                <option value="">-- Select Chapter --</option>
+            </select>
+            <div class="form-row">
+                <input id="score" type="number" placeholder="Score % (0-100)" min="0" max="100">
+                <input id="timeSpent" type="number" placeholder="Time Spent (minutes)" min="0">
+            </div>
+            <div class="form-row">
+                <input id="topicsDone" type="number" placeholder="Topics Done" min="0">
+                <input id="totalTopics" type="number" placeholder="Total Topics" min="1">
+            </div>
+            <button class="btn btn-primary" onclick="addEntry()">➕ Add / Update Entry</button>
+            <button class="btn btn-secondary" onclick="quickRevision()">⚡ Quick Revision Mode</button>
+        </div>
+
+        <!-- Plan Tab -->
+        <div id="tab-plan" class="tab-content">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+                <h3 class="section-title" style="margin:0;">📅 Monthly Calendar</h3>
+                <button class="btn btn-outline" onclick="addToPhoneCalendar()" title="Download .ics file to add all study dates to your phone calendar">📥 Add to Phone Calendar</button>
+            </div>
+            <div id="calendar" class="calendar"></div>
+            <h3 class="section-title">🔥 AI Daily Battle Plan</h3>
+            <div id="plan"></div>
+            <button class="btn btn-accent" onclick="generateQuiz()">📝 Generate Daily Quiz</button>
+            <div id="quiz"></div>
+        </div>
+
+        <!-- Analysis Tab -->
+        <div id="tab-analysis" class="tab-content">
+            <h3 class="section-title">📊 Chapter Progress</h3>
+            <div id="list"></div>
+            <button class="btn btn-primary" onclick="exportData()">☁️ Export Backup</button>
+            <div style="margin:8px 0;">
+                <label style="font-size:0.9rem; color:var(--text-muted);">📥 Import Backup:</label>
+                <input type="file" onchange="importData(event)" accept=".json" style="margin-top:4px;">
+            </div>
+            <h3 class="section-title">📈 AI Insights</h3>
+            <div id="insights"></div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        // ===== CHAPTERS =====
+        const chapters = [
+            "The Living World","Biological Classification","Plant Kingdom","Animal Kingdom",
+            "Morphology of Flowering Plants","Anatomy of Flowering Plants","Structural Organisation in Animals",
+            "Cell: The Unit of Life","Biomolecules","Cell Cycle and Cell Division",
+            "Transport in Plants","Mineral Nutrition","Photosynthesis","Respiration in Plants",
+            "Plant Growth and Development","Digestion & Absorption","Breathing & Exchange",
+            "Body Fluids & Circulation","Excretory Products","Locomotion & Movement",
+            "Neural Control","Chemical Coordination",
+            "Reproduction in Organisms","Sexual Reproduction in Plants","Human Reproduction",
+            "Reproductive Health","Principles of Inheritance","Molecular Basis of Inheritance",
+            "Evolution","Human Health & Disease","Strategies for Food Production",
+            "Microbes in Human Welfare","Biotech: Principles","Biotech: Applications",
+            "Organisms & Populations","Ecosystem","Biodiversity & Conservation","Environmental Issues",
+            "Basic Concepts of Chemistry","Structure of Atom","Classification & Periodicity",
+            "Chemical Bonding","States of Matter","Thermodynamics","Equilibrium",
+            "Redox Reactions","Hydrogen","s-Block Elements","p-Block Elements",
+            "Organic Chemistry Basics","Hydrocarbons","Environmental Chemistry",
+            "Solid State","Solutions","Electrochemistry","Chemical Kinetics",
+            "Surface Chemistry","Metallurgy","p-Block Elements 12","d & f Block",
+            "Coordination Compounds","Haloalkanes & Haloarenes","Alcohols, Phenols & Ethers",
+            "Aldehydes, Ketones","Amines","Biomolecules","Polymers","Chemistry in Everyday Life",
+            "Physical World","Units & Measurements","Motion in Straight Line",
+            "Motion in Plane","Laws of Motion","Work, Energy & Power",
+            "Rotational Motion","Gravitation","Mechanical Properties of Solids",
+            "Mechanical Properties of Fluids","Thermal Properties","Thermodynamics",
+            "Kinetic Theory","Oscillations","Waves",
+            "Electric Charges & Fields","Electrostatic Potential","Current Electricity",
+            "Moving Charges & Magnetism","Magnetism & Matter","Electromagnetic Induction",
+            "Alternating Current","EM Waves","Ray Optics","Wave Optics",
+            "Dual Nature","Atoms","Nuclei","Semiconductors","Communication Systems"
+        ];
+
+        const deps = {
+            "Biomolecules":["Cell: The Unit of Life"],
+            "Thermodynamics":["States of Matter"],
+            "Electrochemistry":["Redox Reactions"],
+            "Current Electricity":["Electric Charges & Fields"],
+            "Molecular Basis of Inheritance":["Principles of Inheritance"],
+            "Chemical Kinetics":["Thermodynamics"],
+            "Wave Optics":["Waves"],
+            "Alternating Current":["Electromagnetic Induction"]
+        };
+
+        // ===== STATE =====
+        let db = JSON.parse(localStorage.getItem("neet_ai_db")) || [];
+        let ai = JSON.parse(localStorage.getItem("neet_ai_model")) || {
+            bias:0, streak:0, lastStudyDate:null, totalTime:0
+        };
+
+        // ===== INIT =====
+        const chapterEl = document.getElementById("chapter");
+        function populateDropdown(filter="") {
+            chapterEl.innerHTML = '<option value="">-- Select Chapter --</option>';
+            chapters.forEach(c => {
+                if(c.toLowerCase().includes(filter.toLowerCase())) {
+                    const opt = document.createElement("option");
+                    opt.textContent = c; opt.value = c;
+                    chapterEl.appendChild(opt);
+                }
+            });
+        }
+        populateDropdown();
+
+        // ===== TABS =====
+        document.querySelectorAll(".tab").forEach(tab => {
+            tab.addEventListener("click", function() {
+                document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+                this.classList.add("active");
+                document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+                document.getElementById(`tab-${this.dataset.tab}`).classList.add("active");
+            });
+        });
+
+        // ===== TOAST =====
+        function showToast(msg, isError=false) {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `toast ${isError?'error':''}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(()=>toast.remove(), 3000);
+        }
+
+        // ===== AUTO-FILL =====
+        function autoFill() {
+            const chapter = chapterEl.value;
+            if(!chapter) return;
+            const entry = db.find(e=>e.chapter===chapter);
+            document.getElementById("score").value = entry?entry.score:"";
+            document.getElementById("topicsDone").value = entry?entry.td:"";
+            document.getElementById("totalTopics").value = entry?entry.tt:"";
+            document.getElementById("timeSpent").value = entry?(entry.timeSpent||0):"";
+        }
+
+        // ===== SPACED REPETITION =====
+        function getOptimalDays(score, completion, prevDays) {
+            if(score<40) return 2;
+            if(score<60) return 3;
+            if(score<75) return 5;
+            if(score<90) return 7;
+            return prevDays?Math.min(prevDays*2,30):14;
+        }
+
+        // ===== ADD ENTRY =====
+        function addEntry() {
+            const chapter = chapterEl.value;
+            const score = parseInt(document.getElementById("score").value);
+            const td = parseInt(document.getElementById("topicsDone").value);
+            const tt = parseInt(document.getElementById("totalTopics").value);
+            const timeSpent = parseInt(document.getElementById("timeSpent").value)||0;
+
+            if(!chapter) return alert("❌ Please select a chapter!");
+            if(isNaN(score)||isNaN(td)||isNaN(tt)) return alert("❌ Please fill all numeric fields!");
+            if(score<0||score>100) return alert("❌ Score must be between 0-100%");
+            if(td>tt) return alert("❌ Topics done cannot exceed total topics!");
+
+            const completion = Math.round((td/tt)*100);
+            const existing = db.find(e=>e.chapter===chapter);
+            const prevDays = existing?existing.daysUntilNext:0;
+            const optimalDays = getOptimalDays(score,completion,prevDays);
+
+            const next = new Date();
+            next.setDate(next.getDate()+optimalDays);
+
+            const entry = {
+                chapter,score,td,tt,completion,
+                timeSpent:(existing?.timeSpent||0)+timeSpent,
+                daysUntilNext:optimalDays,
+                next:next.toISOString().split("T")[0],
+                lastStudied:new Date().toISOString().split("T")[0],
+                revisionCount:(existing?.revisionCount||0)+1
+            };
+
+            if(existing) Object.assign(existing,entry);
+            else db.push(entry);
+
+            ai.totalTime += timeSpent;
+            const today = new Date().toISOString().split("T")[0];
+            const yesterday = new Date(Date.now()-86400000).toISOString().split("T")[0];
+            if(ai.lastStudyDate===today){}
+            else if(ai.lastStudyDate===yesterday) ai.streak++;
+            else ai.streak=1;
+            ai.lastStudyDate=today;
+
+            saveAndRender();
+            
+            // Schedule browser notification for this chapter
+            scheduleNotification(chapter, next, optimalDays);
+            
+            alert(`✅ Entry saved! Next review in ${optimalDays} days\n📅 Review date: ${entry.next}`);
+        }
+
+        // ===== BROWSER NOTIFICATIONS =====
+        function requestNotificationPermission() {
+            if("Notification" in window && Notification.permission === "default") {
+                Notification.requestPermission();
+            }
+        }
+
+        function scheduleNotification(chapter, reviewDate, daysUntil) {
+            if(!("Notification" in window)) return;
+            if(Notification.permission !== "granted") {
+                // Try requesting
+                Notification.requestPermission().then(perm => {
+                    if(perm === "granted") scheduleNotification(chapter, reviewDate, daysUntil);
+                });
+                return;
+            }
+
+            // Calculate when to show notification (1 day before review)
+            const notifyDate = new Date(reviewDate);
+            notifyDate.setDate(notifyDate.getDate() - 1);
+            notifyDate.setHours(9,0,0,0); // 9 AM reminder
+
+            const now = new Date();
+            const delay = notifyDate.getTime() - now.getTime();
+
+            if(delay > 0 && delay < 30*24*60*60*1000) { // Within 30 days
+                setTimeout(() => {
+                    new Notification("📚 NEET Study Reminder", {
+                        body: `Tomorrow: Review "${chapter}"!\nSpaced repetition is due.`,
+                        icon: "📚",
+                        tag: `neet-${chapter}`,
+                        requireInteraction: true
+                    });
+                }, delay);
+
+                // Also schedule a notification on the actual day
+                const onDay = new Date(reviewDate);
+                onDay.setHours(7,0,0,0);
+                const dayDelay = onDay.getTime() - now.getTime();
+                if(dayDelay > 0) {
+                    setTimeout(() => {
+                        new Notification("🔔 Today's NEET Study", {
+                            body: `Review: "${chapter}" (Score: check app)\nDon't break your streak! 🔥`,
+                            icon: "📖",
+                            tag: `neet-today-${chapter}`,
+                            requireInteraction: true
+                        });
+                    }, dayDelay);
+                }
+            }
+        }
+
+        function scheduleAllNotifications() {
+            if(!("Notification" in window)) return;
+            if(Notification.permission !== "granted") {
+                requestNotificationPermission();
+                return;
+            }
+            db.forEach(entry => {
+                if(entry.next) {
+                    const reviewDate = new Date(entry.next);
+                    const now = new Date();
+                    if(reviewDate > now) {
+                        const daysUntil = Math.ceil((reviewDate-now)/(1000*60*60*24));
+                        scheduleNotification(entry.chapter, reviewDate, daysUntil);
+                    }
+                }
+            });
+        }
+
+        // ===== ADD TO PHONE CALENDAR (.ics file) =====
+        function addToPhoneCalendar() {
+            if(db.length === 0) {
+                showToast("No chapters to add. Track some chapters first!", true);
+                return;
+            }
+
+            // Build .ics file content
+            let icsContent = [
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:-//NEET AI Study System//EN",
+                "CALSCALE:GREGORIAN",
+                "METHOD:PUBLISH",
+                "X-WR-CALNAME:NEET Study Schedule",
+                "X-WR-TIMEZONE:Asia/Kolkata"
+            ];
+
+            db.forEach(entry => {
+                if(!entry.next) return;
+                const dateStr = entry.next.replace(/-/g,'');
+                const priority = entry.score<40?"HIGH":entry.score<60?"MEDIUM":"LOW";
+                const uid = `neet-${entry.chapter.replace(/[^a-zA-Z0-9]/g,'')}-${dateStr}`;
+                
+                icsContent.push("BEGIN:VEVENT");
+                icsContent.push(`UID:${uid}`);
+                icsContent.push(`DTSTART;VALUE=DATE:${dateStr}`);
+                icsContent.push(`DTEND;VALUE=DATE:${dateStr}`);
+                icsContent.push(`SUMMARY:📚 NEET: ${entry.chapter}`);
+                icsContent.push(`DESCRIPTION:Priority: ${priority}\\nScore: ${entry.score}%\\nCompletion: ${entry.completion}%\\nTopics: ${entry.td}/${entry.tt}\\nRevisions: ${entry.revisionCount||1}\\n\\nTracked by NEET AI Study System`);
+                icsContent.push(`CATEGORIES:NEET,Study`);
+                icsContent.push("BEGIN:VALARM");
+                icsContent.push("TRIGGER:-P1D");
+                icsContent.push("ACTION:DISPLAY");
+                icsContent.push(`DESCRIPTION:Reminder: Study ${entry.chapter} tomorrow!`);
+                icsContent.push("END:VALARM");
+                icsContent.push("END:VEVENT");
+            });
+
+            icsContent.push("END:VCALENDAR");
+
+            // Download file
+            const blob = new Blob([icsContent.join("\r\n")], {type:"text/calendar;charset=utf-8"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `NEET_Study_Schedule_${new Date().toISOString().split('T')[0]}.ics`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast("📅 Calendar file downloaded! Open it to add to your phone/computer calendar.");
+            
+            // Show instructions based on device
+            setTimeout(() => {
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                if(isMobile) {
+                    showToast("💡 Tap the downloaded file & select 'Add to Calendar'");
+                } else {
+                    showToast("💡 Double-click the .ics file or import into Google Calendar / Outlook");
+                }
+            }, 1500);
+        }
+
+        // ===== QUICK REVISION =====
+        function quickRevision() {
+            const weak = getWeakChapters();
+            if(weak.length===0) {
+                alert("🎉 Great! No weak chapters found!");
+                return;
+            }
+            const randomChapter = weak[Math.floor(Math.random()*weak.length)];
+            chapterEl.value = randomChapter.chapter;
+            autoFill();
+            document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+            document.querySelector('[data-tab="track"]').classList.add("active");
+            document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+            document.getElementById("tab-track").classList.add("active");
+            alert(`⚡ Quick Revision: ${randomChapter.chapter}\nScore: ${randomChapter.score}%\nCompletion: ${randomChapter.completion}%`);
+        }
+
+        // ===== QUIZ =====
+        function generateQuiz() {
+            const quizDiv = document.getElementById("quiz");
+            const weak = getWeakChapters();
+            if(weak.length===0) {
+                quizDiv.innerHTML='<div class="card">🎉 All chapters mastered! Try new topics.</div>';
+                return;
+            }
+            const questions = [
+                `What is the key concept in <strong>${weak[0].chapter}</strong>?`,
+                `List 3 important points from <strong>${weak[1]?.chapter||weak[0].chapter}</strong>`,
+                `Explain <strong>${weak[2]?.chapter||weak[0].chapter}</strong> in your own words`,
+                `Draw a mind map for <strong>${weak[0].chapter}</strong>`,
+                `What are the most common NEET questions from <strong>${weak[1]?.chapter||weak[0].chapter}</strong>?`
+            ];
+            quizDiv.innerHTML='<h4 style="margin:12px 0;">📝 Daily Quiz</h4>';
+            questions.forEach((q,i)=>{
+                quizDiv.innerHTML+=`<div class="card"><strong>Q${i+1}:</strong> ${q}<br><small style="color:var(--text-muted);">Write answer on paper & self-evaluate</small></div>`;
+            });
+        }
+
+        function getWeakChapters() {
+            return db.filter(e=>e.score<70).sort((a,b)=>a.score-b.score).slice(0,5);
+        }
+
+        // ===== RENDER =====
+        function renderPlan() {
+            const plan = document.getElementById("plan");
+            plan.innerHTML="";
+            const weak = getWeakChapters();
+            if(weak.length===0) {
+                plan.innerHTML='<div class="card">🎉 All chapters are above 70%! Focus on revision.</div>';
+                return;
+            }
+            weak.forEach(e=>{
+                const priority = e.score<40?"🔴 HIGH":e.score<60?"🟡 MEDIUM":"🟢 LOW";
+                const cardClass = e.score<40?"weak":e.score<60?"warning":"";
+                plan.innerHTML+=`<div class="card ${cardClass}"><strong>${priority} - ${e.chapter}</strong><br>Score: ${e.score}% | Done: ${e.td}/${e.tt}<br><small style="color:var(--text-muted);">📅 Next Review: ${e.next} | 🔄 Revisions: ${e.revisionCount||1}</small></div>`;
+                if(deps[e.chapter]) {
+                    deps[e.chapter].forEach(dep=>{
+                        const depEntry = db.find(x=>x.chapter===dep);
+                        const depStatus = depEntry?`(Score: ${depEntry.score}%)`:'(⚠️ Not studied yet!)';
+                        plan.innerHTML+=`<div class="card prerequisite">📚 Prerequisite: <strong>${dep}</strong> ${depStatus}</div>`;
+                    });
+                }
+            });
+            const todayStr = new Date().toISOString().split("T")[0];
+            const todayStudyTime = db.filter(e=>e.lastStudied===todayStr).reduce((sum,e)=>sum+(e.timeSpent||0),0);
+            plan.innerHTML+=`<div class="card" style="background:rgba(34,197,94,0.1); border-left-color:var(--green);">⏱️ Today's Study: <strong>${todayStudyTime} min</strong> | 🔥 Streak: <strong>${ai.streak} days</strong> | 📚 Total: <strong>${Math.floor(ai.totalTime/60)}h ${ai.totalTime%60}m</strong></div>`;
+        }
+
+        function renderCalendar() {
+            const cal = document.getElementById("calendar");
+            cal.innerHTML="";
+            const today = new Date();
+            const y=today.getFullYear(), m=today.getMonth(), todayDate=today.getDate();
+            const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            days.forEach(d=>cal.innerHTML+=`<div class="day-header">${d}</div>`);
+            const firstDay=new Date(y,m,1).getDay();
+            const totalDays=new Date(y,m+1,0).getDate();
+            for(let i=0;i<firstDay;i++) cal.innerHTML+="<div></div>";
+            for(let d=1;d<=totalDays;d++) {
+                const dateStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const events=db.filter(e=>e.next===dateStr);
+                const isToday=(d===todayDate);
+                let html=`<div class="day${isToday?' today':''}" onclick="showDayDetails('${dateStr}')"><span class="date-num">${d}</span>`;
+                events.forEach(ev=>{
+                    const color=ev.score<40?'#ef4444':ev.score<70?'#fbbf24':'#22c55e';
+                    html+=`<span class="event-tag" style="background:${color};" title="${ev.chapter} (${ev.score}%)">${ev.chapter.substring(0,10)}</span>`;
+                });
+                html+="</div>";
+                cal.innerHTML+=html;
+            }
+        }
+
+        function showDayDetails(dateStr) {
+            const events = db.filter(e=>e.next===dateStr);
+            if(events.length===0) {
+                alert(`📅 ${dateStr}\nNo study sessions scheduled.`);
+                return;
+            }
+            let msg = `📅 ${dateStr}\n\n`;
+            events.forEach(e=>{
+                const emoji = e.score<40?'🔴':e.score<70?'🟡':'🟢';
+                msg += `${emoji} ${e.chapter}\n   Score: ${e.score}% | Topics: ${e.td}/${e.tt}\n\n`;
+            });
+            alert(msg);
+        }
+
+        function renderList() {
+            const list=document.getElementById("list");
+            list.innerHTML="";
+            if(db.length===0) {
+                list.innerHTML='<div class="empty-state"><span class="icon">📭</span>No entries yet. Start tracking!</div>';
+                document.getElementById("insights").innerHTML="";
+                return;
+            }
+            const sorted=[...db].sort((a,b)=>a.score-b.score);
+            sorted.forEach(e=>{
+                const color=e.score<40?'#ef4444':e.score<70?'#fbbf24':'#22c55e';
+                list.innerHTML+=`<div class="card" style="border-left:4px solid ${color}"><strong>${e.chapter}</strong><br>📊 Score: <strong>${e.score}%</strong> | ✅ Completion: <strong>${e.completion}%</strong><br>📝 Topics: ${e.td}/${e.tt} | ⏱️ Time: ${e.timeSpent||0}min<br>🔄 Revisions: ${e.revisionCount||1} | 📅 Next: ${e.next}</div>`;
+            });
+            const avgScore=db.reduce((sum,e)=>sum+e.score,0)/db.length;
+            const completed=db.filter(e=>e.completion===100).length;
+            document.getElementById("insights").innerHTML=`<div class="card">📊 <strong>Average Score:</strong> ${avgScore.toFixed(1)}%<br>✅ <strong>Completed Chapters:</strong> ${completed}/${db.length}<br>🔥 <strong>Study Streak:</strong> ${ai.streak} days<br>⏱️ <strong>Total Study Time:</strong> ${Math.floor(ai.totalTime/60)}h ${ai.totalTime%60}m<br>📚 <strong>Chapters Tracked:</strong> ${db.length}</div>`;
+        }
+
+        function filterChapters() {
+            populateDropdown(document.getElementById("searchChapter").value);
+        }
+
+        function exportData() {
+            const exportObj={db,ai,exportDate:new Date().toISOString(),version:'2.0'};
+            const blob=new Blob([JSON.stringify(exportObj,null,2)],{type:"application/json"});
+            const a=document.createElement("a");
+            a.href=URL.createObjectURL(blob);
+            a.download=`neet_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast("☁️ Backup exported!");
+        }
+
+        function importData(e) {
+            const file=e.target.files[0];
+            if(!file) return;
+            const reader=new FileReader();
+            reader.onload=function(){
+                try{
+                    const data=JSON.parse(reader.result);
+                    if(data.db&&data.ai){db=data.db;ai=data.ai;}
+                    else if(Array.isArray(data)) db=data;
+                    else throw new Error("Invalid format");
+                    saveAndRender();
+                    scheduleAllNotifications();
+                    showToast("✅ Data imported successfully!");
+                }catch(err){
+                    alert("❌ Invalid file format!");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function saveAndRender() {
+            localStorage.setItem("neet_ai_db",JSON.stringify(db));
+            localStorage.setItem("neet_ai_model",JSON.stringify(ai));
+            render();
+        }
+
+        function render() {
+            renderCalendar();
+            renderList();
+            renderPlan();
+            const todayStr=new Date().toISOString().split("T")[0];
+            const todayChapters=db.filter(e=>e.next===todayStr);
+            let bannerHTML=`🔥 Study Streak: <strong>${ai.streak||0} Days</strong> <span class="badge">📚 ${db.length} Chapters</span> <span class="badge">⏱️ ${Math.floor(ai.totalTime/60)}h ${ai.totalTime%60}m</span>`;
+            if(todayChapters.length>0) bannerHTML+=`<br>📅 <strong>Today's Focus:</strong> ${todayChapters.map(e=>e.chapter).join(', ')}`;
+            document.getElementById("streakBanner").innerHTML=bannerHTML;
+        }
+
+        // ===== INIT =====
+        requestNotificationPermission();
+        render();
+        
+        // Schedule notifications for existing data
+        setTimeout(scheduleAllNotifications, 1000);
+
+        console.log("🧠 NEET AI Study System Ready!");
+        console.log("📅 Spaced repetition dates are in the Plan tab");
+        console.log("9📥 Click 'Add to Phone Calendar' to export all dates");
+        console.log("🔔 Browser notifications enabled for study reminders");
+    </script>
+</body>
+</html>
